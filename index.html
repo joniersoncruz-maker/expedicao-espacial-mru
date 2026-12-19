@@ -3,724 +3,569 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Expedição Espacial – Explorando o Movimento Retilíneo Uniforme (MRU)</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <title>Expedição Espacial – Movimento Retilíneo Uniforme (MRU) 🛸</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
 </head>
 <body>
-  <!-- Canvas 3D Container -->
-  <div id="canvas-container" aria-label="Cenário 3D do Planeta MRU"></div>
+  <!-- Viewport 3D -->
+  <div id="canvas-container" aria-label="Cenário 3D do Planeta Marciano"></div>
 
-  <!-- Tela Inicial / Boas-vindas -->
-  <div id="splash-screen" class="overlay-screen active">
-    <div class="splash-card glass-panel">
-      <div class="splash-badge">FÍSICA INTERATIVA 3D • ZERO GRAVIDADE • SEM ATRITO</div>
-      <h1>Expedição Espacial</h1>
-      <h2>Explorando o Movimento Retilíneo Uniforme (MRU)</h2>
-      <p class="splash-subtitle">
-        <em>Uma Aventura pelas Leis da Física no Espaço</em>
-      </p>
-      <div class="splash-highlights">
-        <div class="highlight-item">
-          <span class="hi-icon">🛸</span>
-          <div>
-            <strong>Ambiente Ideal</strong>
-            <small>Sem gravidade e sem atrito: após um impulso, o movimento segue em linha reta com velocidade constante!</small>
-          </div>
-        </div>
-        <div class="highlight-item">
-          <span class="hi-icon">📏</span>
-          <div>
-            <strong>Corredores de 0 m a 50 m</strong>
-            <small>Sensores automáticos, cronômetros e placas informativas espalhadas pelo planeta.</small>
-          </div>
-        </div>
-        <div class="highlight-item">
-          <span class="hi-icon">🔬</span>
-          <div>
-            <strong>Laboratório Espacial</strong>
-            <small>Compare velocidades, registre tabelas e visualize gráficos S × t ao vivo.</small>
-          </div>
+  <!-- ================= BARRA SUPERIOR (HUD) ================= -->
+  <header id="top-hud" class="glass-panel">
+    <div class="hud-brand">
+      <span class="brand-icon" aria-hidden="true">👽</span>
+      <div class="brand-text">
+        <h1>Expedição MRU</h1>
+        <p>Planeta Desconhecido</p>
+      </div>
+    </div>
+
+    <div class="hud-progress-wrap" aria-label="Progresso dos desafios">
+      <div class="progress-header">
+        <span id="progress-label">Desafios: 0 / 9</span>
+        <span id="progress-percent" class="progress-percent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="hud-stats">
+      <div class="stat-pill" title="Pontuação total">
+        <span class="stat-icon">⭐</span>
+        <div>
+          <span class="stat-val" id="stat-score">0</span>
+          <span class="stat-lbl">Pontos</span>
         </div>
       </div>
+      <div class="stat-pill" title="Questões acertadas">
+        <span class="stat-icon">🎯</span>
+        <div>
+          <span class="stat-val" id="stat-correct">0</span>
+          <span class="stat-lbl">Acertos</span>
+        </div>
+      </div>
+      <div class="stat-pill hide-xs" title="Placas educativas descobertas">
+        <span class="stat-icon">📘</span>
+        <div>
+          <span class="stat-val" id="stat-signs">0/5</span>
+          <span class="stat-lbl">Placas</span>
+        </div>
+      </div>
+      <div class="stat-pill" id="stat-timer-pill" title="Tempo de duração na atividade (congela automaticamente ao concluir os 9 desafios)">
+        <span class="stat-icon">⏱️</span>
+        <div>
+          <span class="stat-val" id="stat-timer">00:00</span>
+          <span class="stat-lbl">Duração</span>
+        </div>
+      </div>
+    </div>
 
-      <div class="splash-formulas">
-        <div class="formula-pill"><span>V<sub>m</sub> = ΔS / Δt</span></div>
-        <div class="formula-pill"><span>S = S₀ + v · t</span></div>
-        <div class="formula-pill"><span>a = 0 m/s²</span></div>
+    <div class="hud-actions">
+      <button id="btn-notebook" class="btn-hud btn-primary" title="Abrir Caderno de Física e Simulador MRU (tecla C)">
+        <span>📖</span>
+        <span class="btn-label">Caderno de Física</span>
+      </button>
+      <button id="btn-instructions" class="btn-hud btn-instructions-hud" title="Ver instruções passo a passo para finalizar o jogo">
+        <span>📋</span>
+        <span class="btn-label">Instruções</span>
+      </button>
+      <button id="btn-open-submit" class="btn-hud btn-submit-hud hidden" title="Enviar e registrar pontuação (liberado após concluir todos os 9 desafios)">
+        <span>📤</span>
+        <span class="btn-label">Enviar</span>
+      </button>
+      <button id="btn-toggle-touch" class="btn-hud btn-icon-only" title="Mostrar ou ocultar botões virtuais na tela">
+        🎮
+      </button>
+      <button id="btn-mute" class="btn-hud btn-icon-only" title="Ativar ou silenciar sons">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= BANNER DE CRONÔMETRO (PISTA RETILÍNEA) ================= -->
+  <section id="track-banner" class="glass-panel hidden" aria-live="polite">
+    <div class="track-banner-top">
+      <div class="track-title-wrap">
+        <span class="track-live-dot"></span>
+        <strong id="track-name">Pista Retilínea Alfa</strong>
+      </div>
+      <button id="btn-cancel-track" class="btn-mini" title="Cancelar medição">✕</button>
+    </div>
+    <div class="track-metrics">
+      <div class="track-metric">
+        <span class="metric-label">Distância (ΔS)</span>
+        <span class="metric-value" id="track-distance">30 m</span>
+      </div>
+      <div class="track-metric highlight">
+        <span class="metric-label">Tempo (Δt)</span>
+        <span class="metric-value" id="track-time">0,00 s</span>
+      </div>
+      <div class="track-metric">
+        <span class="metric-label">Fórmula</span>
+        <span class="metric-value formula-mini">Vm = ΔS / Δt</span>
+      </div>
+    </div>
+    <div class="track-progress-bar">
+      <div id="track-progress-fill" class="track-progress-fill" style="width: 0%"></div>
+    </div>
+    <p class="track-hint">Siga em linha reta até o arco <strong>CHEGADA</strong> para registrar sua velocidade média!</p>
+  </section>
+
+  <!-- ================= TOAST / FEEDBACK RÁPIDO ================= -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- ================= DICA DE CONTROLES (CANTO INFERIOR DIREITO) ================= -->
+  <aside id="controls-hint" class="glass-panel">
+    <span><strong>WASD / Setas</strong> Caminhar</span>
+    <span><strong>Shift</strong> Correr</span>
+    <span><strong>Espaço</strong> Pular</span>
+    <span><strong>Mouse / Toque</strong> Girar 360°</span>
+    <span class="auto-badge">✨ Aproxime-se dos anéis no chão</span>
+  </aside>
+
+  <!-- ================= MINI-MAPA DO PLANETA ================= -->
+  <aside id="minimap-panel" class="glass-panel" aria-label="Mapa do planeta marciano">
+    <canvas id="minimap-canvas" width="164" height="164"></canvas>
+    <div class="minimap-legend">
+      <span><i class="dot dot-sign"></i>Placas</span>
+      <span><i class="dot dot-track"></i>Pistas</span>
+      <span><i class="dot dot-ch"></i>Desafios</span>
+    </div>
+  </aside>
+
+  <!-- ================= CONTROLES VIRTUAIS (CELULARES E TABLETS) ================= -->
+  <div id="virtual-controls" class="virtual-controls hidden" aria-label="Controles virtuais na tela">
+    <div class="dpad">
+      <button class="vbtn vbtn-up" data-dir="up" aria-label="Caminhar para frente">▲</button>
+      <div class="dpad-mid">
+        <button class="vbtn vbtn-left" data-dir="left" aria-label="Caminhar para esquerda">◀</button>
+        <div class="dpad-center">👽</div>
+        <button class="vbtn vbtn-right" data-dir="right" aria-label="Caminhar para direita">▶</button>
+      </div>
+      <button class="vbtn vbtn-down" data-dir="down" aria-label="Caminhar para trás">▼</button>
+    </div>
+    <div class="vactions">
+      <button id="vbtn-run" class="vbtn vbtn-action" aria-label="Alternar corrida">⚡<span>Correr</span></button>
+      <button id="vbtn-jump" class="vbtn vbtn-action vbtn-jump" aria-label="Pular">⬆<span>Pular</span></button>
+    </div>
+  </div>
+
+  <!-- ================= CARD INFORMATIVO (PLACAS EDUCATIVAS) ================= -->
+  <section id="sign-card" class="info-card glass-panel hidden" role="dialog" aria-labelledby="sign-title">
+    <div class="info-card-header">
+      <span id="sign-badge" class="pill-badge">Conceito Fundamental</span>
+      <button id="btn-close-sign" class="btn-close" aria-label="Fechar placa">✕</button>
+    </div>
+    <h2 id="sign-title">O que é Movimento Retilíneo Uniforme?</h2>
+    <div id="sign-formula" class="formula-box">S = S₀ + v · t</div>
+    <p id="sign-summary" class="card-text"></p>
+    <ul id="sign-bullets" class="card-bullets"></ul>
+    <div class="example-box">
+      <span class="example-tag">💡 Exemplo Prático</span>
+      <p id="sign-example"></p>
+    </div>
+    <div class="card-footer">
+      <button id="btn-sign-notebook" class="btn-secondary">📖 Ver no Caderno</button>
+      <button id="btn-sign-ok" class="btn-primary">Entendi! Continuar 👽</button>
+    </div>
+  </section>
+
+  <!-- ================= CARD RESULTADO DA PISTA CRONOMETRADA ================= -->
+  <section id="track-result-card" class="info-card glass-panel hidden" role="dialog" aria-labelledby="track-res-title">
+    <div class="info-card-header">
+      <span class="pill-badge badge-amber">⏱️ Medição Concluída!</span>
+      <button id="btn-close-track-res" class="btn-close" aria-label="Fechar resultado">✕</button>
+    </div>
+    <h2 id="track-res-title">Pista Retilínea Alfa</h2>
+    <div class="track-res-grid">
+      <div class="res-box">
+        <span>Distância (ΔS)</span>
+        <strong id="res-ds">30 m</strong>
+      </div>
+      <div class="res-box">
+        <span>Tempo (Δt)</span>
+        <strong id="res-dt">5,00 s</strong>
+      </div>
+      <div class="res-box accent">
+        <span>Velocidade Média</span>
+        <strong id="res-vm-ms">6,00 m/s</strong>
+      </div>
+      <div class="res-box accent-alt">
+        <span>Em km/h (× 3,6)</span>
+        <strong id="res-vm-kmh">21,6 km/h</strong>
+      </div>
+    </div>
+    <div id="res-calc-detail" class="formula-box small">Vm = 30 m / 5,00 s = 6,00 m/s</div>
+    <p id="res-benchmark" class="card-text"></p>
+    <div class="card-footer">
+      <button id="btn-track-res-ok" class="btn-primary">Continuar Exploração 👽</button>
+    </div>
+  </section>
+
+  <!-- ================= MODAL DE DESAFIO EDUCATIVO (9 PLACAS) ================= -->
+  <div id="challenge-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ch-title">
+    <div class="modal-card glass-panel challenge-modal">
+      <div class="modal-header">
+        <div>
+          <span id="ch-level-badge" class="level-chip level-1">Desafio 1 de 9</span>
+          <h2 id="ch-title">Placa 1: A Velocidade no MRU</h2>
+        </div>
+        <span id="ch-points-badge" class="points-chip">+100 pts</span>
       </div>
 
-      <form id="student-id-form" class="student-id-form" novalidate>
-        <div class="student-fields-grid">
-          <label class="student-field">
-            <span>👤 Nome completo do(a) estudante</span>
-            <input type="text" id="student-name" maxlength="80" placeholder="Ex.: Maria Oliveira" required autocomplete="name" />
-          </label>
-          <label class="student-field">
-            <span>🏫 Turma</span>
-            <input type="text" id="student-class" maxlength="32" placeholder="Ex.: 1º Ano A" required />
-          </label>
+      <p id="ch-story" class="ch-story"></p>
+
+      <div id="ch-data-chips" class="data-chips"></div>
+
+      <!-- Gráfico S × t opcional (Desafio 8) -->
+      <div id="ch-graph-wrap" class="ch-graph-wrap hidden">
+        <canvas id="ch-graph-canvas" width="520" height="220"></canvas>
+      </div>
+
+      <div class="ch-question-box">
+        <p id="ch-question"></p>
+      </div>
+
+      <div id="ch-options" class="options-grid"></div>
+
+      <!-- Dica ao errar -->
+      <div id="ch-hint-box" class="feedback-box hint-box hidden">
+        <div class="fb-title">💡 Dica do Explorador</div>
+        <p id="ch-hint-text"></p>
+      </div>
+
+      <!-- Resolução Comentada (obrigatória antes de avançar) -->
+      <div id="ch-solution-box" class="feedback-box solution-box hidden">
+        <div class="fb-title" id="ch-solution-heading">📘 Resolução Comentada</div>
+        <div id="ch-solution-formula" class="formula-box small">S = S₀ + v · t</div>
+        <ol id="ch-solution-steps" class="solution-steps"></ol>
+        <p id="ch-solution-conclusion" class="solution-conclusion"></p>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-left">
+          <button id="btn-ch-retry" class="btn-secondary hidden">🔄 Tentar Novamente</button>
+          <button id="btn-ch-show-solution" class="btn-outline hidden">📘 Ver Resolução Comentada</button>
         </div>
-        <p id="student-form-error" class="student-form-error hidden">
-          ⚠️ Por favor, informe seu <strong>nome completo</strong> e sua <strong>turma</strong> para iniciar a expedição.
+        <div class="footer-right">
+          <span id="ch-advance-lock-note" class="lock-note">Responda e visualize a explicação para avançar</span>
+          <button id="btn-ch-continue" class="btn-primary" disabled>Continuar Exploração →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CADERNO DE FÍSICA ================= -->
+  <div id="notebook-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nb-title">
+    <div class="modal-card glass-panel notebook-modal">
+      <div class="modal-header">
+        <div>
+          <span class="pill-badge">📖 Material de Apoio</span>
+          <h2 id="nb-title">Caderno de Física – Movimento Retilíneo Uniforme (MRU)</h2>
+        </div>
+        <button id="btn-close-notebook" class="btn-close" aria-label="Fechar Caderno de Física">✕</button>
+      </div>
+
+      <div class="nb-tabs" role="tablist">
+        <button class="nb-tab active" data-tab="conceitos" role="tab">📐 Fórmulas e Conceitos</button>
+        <button class="nb-tab" data-tab="simulador" role="tab">📈 Simulador &amp; Gráfico S × t</button>
+        <button class="nb-tab" data-tab="diario" role="tab">🧭 Desafios e Placas</button>
+      </div>
+
+      <!-- Aba 1: Fórmulas e Conceitos -->
+      <div class="nb-panel active" id="nb-panel-conceitos">
+        <div class="formula-hero">
+          <div class="formula-main">S = S₀ + v · t &nbsp;&nbsp;|&nbsp;&nbsp; Vm = ΔS / Δt</div>
+          <div class="formula-legend">
+            <div><strong>S</strong> = posição final (m) &nbsp;•&nbsp; <strong>S₀</strong> = posição inicial em t = 0 (m)</div>
+            <div><strong>v</strong> = velocidade constante (m/s) &nbsp;•&nbsp; <strong>t</strong> = tempo (s) &nbsp;•&nbsp; <strong>a = 0 m/s²</strong></div>
+            <div><strong>ΔS = S − S₀</strong> = deslocamento escalar (m)</div>
+          </div>
+        </div>
+
+        <h3>Características Fundamentais do MRU</h3>
+        <p class="nb-text">
+          No <strong>Movimento Retilíneo Uniforme</strong>, o móvel desloca-se sempre em <strong>linha reta</strong> com
+          <strong>velocidade constante</strong> (módulo, direção e sentido invariáveis) e <strong>aceleração igual a zero</strong>.
+          Por isso, percorre distâncias iguais em intervalos de tempo iguais!
         </p>
-        <button id="btn-start-game" type="submit" class="btn-primary btn-glow">
-          🚀 Iniciar Expedição Espacial
+
+        <div id="nb-everyday-list" class="everyday-grid"></div>
+      </div>
+
+      <!-- Aba 2: Simulador & Gráfico S x t -->
+      <div class="nb-panel" id="nb-panel-simulador">
+        <div class="converter-widget">
+          <h3>Simulador Interativo da Função Horária (S = S₀ + v · t)</h3>
+          <div class="mru-sim-sliders">
+            <label>
+              <span>Posição Inicial (S₀): <strong id="sim-s0-val">10 m</strong></span>
+              <input type="range" id="sim-s0" min="0" max="50" step="5" value="10" />
+            </label>
+            <label>
+              <span>Velocidade Constante (v): <strong id="sim-v-val">+5 m/s</strong></span>
+              <input type="range" id="sim-v" min="-8" max="10" step="1" value="5" />
+            </label>
+            <label>
+              <span>Instante de Tempo (t): <strong id="sim-t-val">6 s</strong></span>
+              <input type="range" id="sim-t" min="0" max="10" step="1" value="6" />
+            </label>
+          </div>
+          <p id="sim-formula-out" class="conv-exp">S(6) = 10 + 5 · 6 = <strong>40 m</strong></p>
+          <div class="sim-canvas-wrap">
+            <canvas id="sim-graph-canvas" width="540" height="210"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aba 3: Diário -->
+      <div class="nb-panel" id="nb-panel-diario">
+        <h3>⭐ Desafios Concluídos</h3>
+        <div id="nb-challenges-log" class="log-list">
+          <p class="empty-note">Explore as 9 placas de desafio espalhadas pelo planeta marciano!</p>
+        </div>
+
+        <h3>📘 Placas Informativas Descobertas</h3>
+        <div id="nb-signs-log" class="log-list">
+          <p class="empty-note">Aproxime-se das placas educativas espalhadas pelas trilhas marcianas.</p>
+        </div>
+
+        <h3>⏱️ Suas Medições nas Pistas Retilíneas</h3>
+        <div id="nb-tracks-log" class="log-list">
+          <p class="empty-note">Passe pelos arcos de PARTIDA e CHEGADA nas pistas retilíneas de Marte!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TELA INICIAL (BOAS-VINDAS) ================= -->
+  <div id="welcome-overlay" class="modal-backdrop">
+    <div class="modal-card glass-panel welcome-modal">
+      <div class="welcome-badge">🪐 Jogo 3D Educativo de Física</div>
+      <h1>Expedição Espacial: MRU</h1>
+      <p class="welcome-subtitle">Explorando o Movimento Retilíneo Uniforme em Marte</p>
+      <p class="welcome-desc">
+        Guie o extraterrestre por um planeta desconhecido semelhante a Marte! Caminhe pelas dunas e trilhas avermelhadas,
+        encontre <strong>placas informativas</strong> e resolva os <strong>9 desafios</strong> sobre
+        <strong>velocidade constante (v)</strong>, <strong>deslocamento (ΔS)</strong>, <strong>função horária (S = S₀ + v·t)</strong> e <strong>gráficos S × t</strong>.
+      </p>
+
+      <div class="welcome-formula-strip">
+        <span><strong>Vm = ΔS / Δt</strong></span>
+        <span class="sep">•</span>
+        <span><strong>S = S₀ + v · t</strong></span>
+        <span class="sep">•</span>
+        <span><strong>a = 0 m/s²</strong></span>
+      </div>
+
+      <div class="welcome-controls-grid">
+        <div class="wc-item">
+          <span class="wc-icon">⌨️</span>
+          <div><strong>WASD ou Setas</strong><br />Caminhar (Shift corre, Espaço pula)</div>
+        </div>
+        <div class="wc-item">
+          <span class="wc-icon">🎥</span>
+          <div><strong>Câmera 360°</strong><br />Arraste com mouse ou toque na tela</div>
+        </div>
+        <div class="wc-item">
+          <span class="wc-icon">✨</span>
+          <div><strong>Placas Automáticas</strong><br />Entre nos anéis brilhantes no chão</div>
+        </div>
+      </div>
+
+      <form id="student-id-form" class="student-form" novalidate>
+        <div class="student-inputs-row">
+          <label class="student-field">
+            <span>Nome completo do aluno</span>
+            <input type="text" id="student-name" placeholder="Ex.: Maria Oliveira" maxlength="80" required autocomplete="name" />
+          </label>
+          <label class="student-field">
+            <span>Turma</span>
+            <input type="text" id="student-class" placeholder="Ex.: 1º Ano A" maxlength="32" required />
+          </label>
+        </div>
+        <p id="student-form-error" class="form-error hidden">Informe seu nome e sua turma para iniciar e registrar sua pontuação.</p>
+        <button id="btn-start-game" type="submit" class="btn-primary btn-large">
+          Explorar o Planeta 👽
         </button>
       </form>
-
-      <p class="splash-controls-hint">
-        <strong>Controles:</strong> WASD / Setas = Impulso • Q/E = Subir/Descer • Espaço = Força Externa (Parar) • Arrastar Mouse/Toque = Girar Câmera 360°
-      </p>
     </div>
   </div>
 
-  <!-- HUD Principal -->
-  <div id="hud" class="hud hidden">
-    <!-- Topo: Barra de Progresso, Desempenho e Botões Principais -->
-    <header class="hud-top">
-      <div class="hud-brand glass-panel">
-        <div class="brand-title">
-          <span class="brand-icon">🪐</span>
-          <div>
-            <div class="title-main">Expedição MRU</div>
-            <div class="title-sub" id="hud-zone-name">Base Central Orbital</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="hud-progress glass-panel">
-        <div class="progress-header">
-          <span id="hud-progress-label">Missões Concluídas: 0 / 12</span>
-          <span id="hud-progress-pct">0%</span>
-        </div>
-        <div class="progress-track">
-          <div id="hud-progress-fill" class="progress-fill" style="width: 0%"></div>
-        </div>
-        <div class="perf-row">
-          <span class="perf-chip">⭐ <strong id="hud-score">0</strong> pts</span>
-          <span class="perf-chip">🎯 Acertos: <strong id="hud-accuracy">0</strong></span>
-          <span class="perf-chip">📘 Placas: <strong id="hud-plaques">0/8</strong></span>
-          <span id="hud-duration-pill" class="perf-chip duration-chip" title="Tempo de duração da atividade (inicia após Nome e Turma e congela ao finalizar os 12 desafios)">
-            <span id="hud-duration-icon">⏱️</span> Duração: <strong id="hud-duration">00:00</strong>
-          </span>
-        </div>
-      </div>
-
-      <div class="hud-actions glass-panel">
-        <button id="btn-open-submit" class="hud-btn btn-submit-hud hidden" title="Enviar pontuação silenciosamente ao professor (liberado após concluir todos os 12 desafios)">
-          📤 <span>Enviar</span>
-        </button>
-        <button id="btn-open-lab" class="hud-btn btn-lab" title="Abrir Laboratório Espacial">
-          🔬 <span>Laboratório</span>
-        </button>
-        <button id="btn-open-notebook" class="hud-btn btn-notebook" title="Abrir Caderno de Física">
-          📓 <span>Caderno</span>
-        </button>
-        <button id="btn-toggle-sound" class="hud-btn btn-icon-only" title="Alternar Som">
-          🔊
-        </button>
-        <button id="btn-toggle-help" class="hud-btn btn-icon-only" title="Ajuda e Controles">
-          ❓
-        </button>
-      </div>
-    </header>
-
-    <!-- Navegação Rápida de Setores -->
-    <nav class="sector-nav glass-panel" aria-label="Navegação rápida entre setores">
-      <button class="sector-pill active" data-sector="hub">🏠 Base Central</button>
-      <button class="sector-pill" data-sector="level1">🟢 Nível 1: MRU</button>
-      <button class="sector-pill" data-sector="level2">🟣 Nível 2: Cálculos</button>
-      <button class="sector-pill" data-sector="level3">🟡 Nível 3: Gráficos</button>
-      <button class="sector-pill" data-sector="lab">🔬 Lab Espacial</button>
-    </nav>
-
-    <!-- Painel de Monitoramento em Tempo Real (Esquerda) -->
-    <aside class="monitor-panel glass-panel" id="monitor-panel">
-      <div class="panel-title">
-        <span>📡 Monitoramento em Tempo Real</span>
-        <span id="mru-state-badge" class="state-badge idle">REPOUSO</span>
-      </div>
-
-      <div class="telemetry-grid">
-        <div class="tele-box">
-          <span class="tele-label">Posição (S)</span>
-          <span class="tele-value" id="tele-pos">0.0 m</span>
-        </div>
-        <div class="tele-box">
-          <span class="tele-label">Deslocamento (ΔS)</span>
-          <span class="tele-value" id="tele-disp">0.0 m</span>
-        </div>
-        <div class="tele-box highlight-cyan">
-          <span class="tele-label">Velocidade (v)</span>
-          <span class="tele-value" id="tele-vel">0.0 m/s</span>
-        </div>
-        <div class="tele-box">
-          <span class="tele-label">Tempo (t)</span>
-          <span class="tele-value" id="tele-time">0.0 s</span>
-        </div>
-      </div>
-
-      <div class="telemetry-extra">
-        <div class="extra-row">
-          <span>Aceleração (a):</span>
-          <strong class="accent-green">0,0 m/s² (Constante)</strong>
-        </div>
-        <div class="extra-row">
-          <span>Gravidade / Atrito:</span>
-          <strong class="accent-cyan">0 m/s² • Sem Atrito</strong>
-        </div>
-        <div class="extra-row">
-          <span>Corredor Atual:</span>
-          <strong id="tele-corridor">Espaço Livre</strong>
-        </div>
-      </div>
-
-      <div class="formula-box">
-        <div class="formula-line">
-          <span class="f-tag">Velocidade Média</span>
-          <span class="f-eq">V<sub>m</sub> = ΔS / Δt</span>
-        </div>
-        <div class="formula-line">
-          <span class="f-tag">Função Horária</span>
-          <span class="f-eq">S = S₀ + v · t</span>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Toast de Eventos Físicos (Força Externa / Sensores / Portais) -->
-    <div id="physics-toast" class="physics-toast hidden" role="status" aria-live="polite">
-      <div class="toast-icon" id="toast-icon">⚡</div>
-      <div class="toast-body">
-        <strong id="toast-title">Sensor Ativado</strong>
-        <p id="toast-message">Mensagem física</p>
-      </div>
-    </div>
-
-    <!-- Card Informativo Suave (Placas & Estações) -->
-    <aside id="info-card" class="info-card glass-panel hidden">
-      <div class="info-card-header">
-        <span class="info-badge" id="info-card-badge">PLACA INFORMATIVA</span>
-        <button id="btn-close-info" class="close-mini" aria-label="Fechar">✕</button>
-      </div>
-      <h3 id="info-card-title">Conceito do MRU</h3>
-      <div id="info-card-body" class="info-card-body"></div>
-      <div id="info-card-formula" class="info-card-formula hidden"></div>
-      <div class="info-card-footer">
-        <span class="saved-note">📘 Salvo no Caderno de Física</span>
-      </div>
-    </aside>
-
-    <!-- Painel de Controle de Movimento (Inferior) -->
-    <footer class="control-dock glass-panel">
-      <div class="speed-selector">
-        <span class="dock-label">Velocidade do Impulso Inicial (v):</span>
-        <div class="speed-pills" id="speed-pills">
-          <button class="speed-pill" data-speed="2">2 m/s</button>
-          <button class="speed-pill active" data-speed="4">4 m/s</button>
-          <button class="speed-pill" data-speed="6">6 m/s</button>
-          <button class="speed-pill" data-speed="8">8 m/s</button>
-          <button class="speed-pill" data-speed="10">10 m/s</button>
-        </div>
-      </div>
-
-      <div class="action-controls">
-        <button id="btn-launch-forward" class="btn-impulse" title="Aplicar impulso inicial na direção atual">
-          🚀 Impulso MRU
-        </button>
-        <button id="btn-external-stop" class="btn-stop-force" title="Aplicar Força Externa de Parada (Espaço)">
-          🛑 Força Externa (Parar)
-        </button>
-        <button id="btn-reset-timer" class="btn-secondary-sm" title="Zerar Cronômetro e Posição de Referência">
-          ⏱️ Zerar S₀ / t
-        </button>
-      </div>
-    </footer>
-
-    <!-- Controles Virtuais para Celulares e Tablets -->
-    <div id="touch-controls" class="touch-controls">
-      <div class="dpad">
-        <button class="dpad-btn dpad-up" data-dir="forward" aria-label="Impulso para Frente">▲</button>
-        <button class="dpad-btn dpad-left" data-dir="left" aria-label="Impulso para Esquerda">◀</button>
-        <button class="dpad-btn dpad-center" id="touch-stop" aria-label="Força Externa Parar">■</button>
-        <button class="dpad-btn dpad-right" data-dir="right" aria-label="Impulso para Direita">▶</button>
-        <button class="dpad-btn dpad-down" data-dir="backward" aria-label="Impulso para Trás">▼</button>
-      </div>
-      <div class="vpad">
-        <button class="dpad-btn" data-dir="up" aria-label="Subir em Gravidade Zero">⬆</button>
-        <button class="dpad-btn" data-dir="down" aria-label="Descer em Gravidade Zero">⬇</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal de Desafio Educativo -->
-  <div id="challenge-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card glass-panel challenge-card">
+  <!-- ================= MODAL DE INSTRUÇÕES ================= -->
+  <div id="instructions-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inst-title">
+    <div class="modal-card glass-panel instructions-modal">
       <div class="modal-header">
         <div>
-          <span class="level-tag" id="ch-level-tag">NÍVEL 1</span>
-          <h2 id="ch-title">Título do Desafio</h2>
+          <span class="pill-badge">📋 Guia do Estudante</span>
+          <h2 id="inst-title">Como Concluir o Jogo e Enviar sua Pontuação</h2>
         </div>
-        <button id="btn-close-challenge" class="modal-close" aria-label="Fechar desafio">✕</button>
+        <button id="btn-close-instructions" class="btn-close" aria-label="Fechar instruções">✕</button>
       </div>
 
-      <div class="modal-body">
-        <p id="ch-question" class="ch-question"></p>
-
-        <!-- Gráfico opcional para desafios do Nível 3 -->
-        <div id="ch-graph-wrap" class="ch-graph-wrap hidden">
-          <canvas id="ch-graph-canvas" width="520" height="240"></canvas>
-        </div>
-
-        <!-- Opções de Múltipla Escolha -->
-        <div id="ch-options" class="ch-options"></div>
-
-        <!-- Perguntas Multi-etapas (ex: gráfico S x t com 4 itens) -->
-        <div id="ch-multipart" class="ch-multipart hidden"></div>
-
-        <!-- Feedback / Dica / Resolução Comentada -->
-        <div id="ch-feedback" class="ch-feedback hidden">
-          <div class="fb-header" id="ch-fb-header"></div>
-          <p id="ch-fb-text"></p>
-          <div id="ch-solution" class="ch-solution hidden"></div>
-        </div>
+      <div id="inst-status-banner" class="inst-status-banner">
+        🎯 Progresso atual: <strong>0 / 9 desafios</strong> — conclua todos para liberar o envio!
       </div>
 
-      <div class="modal-footer">
-        <button id="btn-ch-retry" class="btn-secondary hidden">🔄 Tentar Novamente</button>
-        <button id="btn-ch-simulate" class="btn-lab hidden">🔬 Simular no 3D</button>
-        <button id="btn-ch-continue" class="btn-primary hidden">✅ Continuar Exploração</button>
-      </div>
-    </div>
-  </div>
+      <ol class="inst-steps">
+        <li>
+          <strong>1. Caminhe e Explore o Planeta Desconhecido</strong>
+          <p>
+            Movimente o extraterrestre com <strong>WASD</strong> ou <strong>Setas</strong> (segure <strong>Shift</strong> para correr e <strong>Espaço</strong> para pular).
+            Arraste o <strong>mouse</strong> ou o <strong>dedo na tela</strong> para girar a câmera em 360°. Em celulares/tablets, use os botões virtuais (🎮).
+          </p>
+        </li>
+        <li>
+          <strong>2. Leia as 5 Placas Informativas e use o Caderno de Física</strong>
+          <p>
+            Aproxime-se dos <strong>anéis azuis no chão</strong> para abrir automaticamente as placas sobre MRU (<strong>Vm = ΔS / Δt</strong>, <strong>S = S₀ + v · t</strong> e <strong>gráficos S × t</strong>).
+            Você também pode testar a função horária no simulador do <strong>📖 Caderno de Física</strong> (tecla <code>C</code>).
+          </p>
+        </li>
+        <li>
+          <strong>3. Complete TODAS as 9 Placas de Desafio do Planeta</strong>
+          <p>
+            Use o <strong>Mini-Mapa</strong> no canto inferior esquerdo para localizar todas as <strong>9 placas de desafio</strong>.
+            Se errar, leia a <strong>Dica do Explorador</strong> e tente novamente; ao acertar, leia a <strong>Resolução Comentada</strong> e clique em <strong>Continuar Exploração</strong>.
+            Cada placa concluída fica dourada (<strong>✓ Concluído</strong>) e não se repete.
+          </p>
+        </li>
+        <li>
+          <strong>4. Envie e Registre sua Pontuação ao Professor</strong>
+          <p>
+            Ao finalizar os <strong>9 / 9 desafios</strong>, o cronômetro de duração congela automaticamente e o botão laranja <strong>📤 Enviar</strong> aparece no topo da tela e na tela de parabéns.
+            Clique em <strong>📤 Enviar e Registrar</strong> — seus dados serão salvos silenciosamente na planilha do professor!
+          </p>
+        </li>
+      </ol>
 
-  <!-- Modal do Laboratório Espacial (Simulação & Gráfico Automático) -->
-  <div id="lab-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card glass-panel lab-card">
-      <div class="modal-header">
-        <div>
-          <span class="level-tag tag-lab">LABORATÓRIO ESPACIAL VIRTUAL</span>
-          <h2>Experimento de Movimento Retilíneo Uniforme</h2>
-        </div>
-        <button id="btn-close-lab" class="modal-close" aria-label="Fechar laboratório">✕</button>
-      </div>
-
-      <div class="lab-layout">
-        <!-- Controles do Experimento -->
-        <div class="lab-controls-col">
-          <div class="lab-section">
-            <h4>👽 Extraterrestre / Nave A (Ciano)</h4>
-            <div class="lab-field">
-              <label>Posição Inicial S₀A: <strong id="lab-s0a-val">0 m</strong></label>
-              <input type="range" id="lab-s0a" min="0" max="40" step="5" value="0" />
-            </div>
-            <div class="lab-field">
-              <label>Velocidade Constante vA:</label>
-              <div class="lab-speed-btns" id="lab-va-btns">
-                <button class="lab-v-btn" data-v="2">2 m/s</button>
-                <button class="lab-v-btn active" data-v="4">4 m/s</button>
-                <button class="lab-v-btn" data-v="6">6 m/s</button>
-                <button class="lab-v-btn" data-v="10">10 m/s</button>
-              </div>
-            </div>
-            <div class="lab-eq-preview" id="lab-eq-a">S<sub>A</sub>(t) = 0 + 4 · t</div>
-          </div>
-
-          <div class="lab-section">
-            <div class="lab-toggle-row">
-              <h4>🛸 Comparar com Nave B (Magenta)</h4>
-              <label class="switch">
-                <input type="checkbox" id="lab-compare-toggle" checked />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <div id="lab-b-controls">
-              <div class="lab-field">
-                <label>Posição Inicial S₀B: <strong id="lab-s0b-val">0 m</strong></label>
-                <input type="range" id="lab-s0b" min="0" max="60" step="10" value="0" />
-              </div>
-              <div class="lab-field">
-                <label>Velocidade Constante vB:</label>
-                <div class="lab-speed-btns" id="lab-vb-btns">
-                  <button class="lab-v-btn" data-v="-6">-6 m/s</button>
-                  <button class="lab-v-btn" data-v="2">2 m/s</button>
-                  <button class="lab-v-btn" data-v="6">6 m/s</button>
-                  <button class="lab-v-btn active" data-v="10">10 m/s</button>
-                </div>
-              </div>
-              <div class="lab-eq-preview magenta" id="lab-eq-b">S<sub>B</sub>(t) = 0 + 10 · t</div>
-            </div>
-          </div>
-
-          <div class="lab-live-stats">
-            <div class="stat-pill">
-              <span>⏱️ Cronômetro</span>
-              <strong id="lab-timer">0.00 s</strong>
-            </div>
-            <div class="stat-pill cyan">
-              <span>📏 Distância A</span>
-              <strong id="lab-dist-a">0.0 m</strong>
-            </div>
-            <div class="stat-pill magenta" id="lab-stat-b">
-              <span>📏 Distância B</span>
-              <strong id="lab-dist-b">0.0 m</strong>
-            </div>
-          </div>
-
-          <div class="lab-btn-row">
-            <button id="btn-lab-start" class="btn-primary">🚀 Aplicar Impulso</button>
-            <button id="btn-lab-stop" class="btn-stop-force">🛑 Força Externa</button>
-            <button id="btn-lab-reset" class="btn-secondary">↺ Reiniciar</button>
-          </div>
-          <button id="btn-lab-watch-3d" class="btn-outline-full">👁️ Ver Experimento ao Vivo no Cenário 3D</button>
-        </div>
-
-        <!-- Visualização: Pista Mini + Gráfico S x t + Tabela -->
-        <div class="lab-visual-col">
-          <!-- Pista Visual Sincronizada -->
-          <div class="lab-track-preview">
-            <div class="track-header">
-              <span>Pista Retilínea (0 m a 60 m) — Intervalos iguais = Distâncias iguais</span>
-              <span id="lab-meeting-badge" class="meeting-badge hidden"></span>
-            </div>
-            <canvas id="lab-track-canvas" width="560" height="86"></canvas>
-          </div>
-
-          <!-- Gráfico Automático S x t -->
-          <div class="lab-graph-box">
-            <div class="track-header">
-              <span>📈 Gráfico Automático: Posição (S) × Tempo (t)</span>
-              <span class="graph-hint">Inclinação da reta = velocidade constante (v)</span>
-            </div>
-            <canvas id="lab-graph-canvas" width="560" height="220"></canvas>
-          </div>
-
-          <!-- Tabela de Registro de Dados -->
-          <div class="lab-table-box">
-            <div class="track-header">
-              <span>📋 Registro Automático de Dados (a cada 1 s)</span>
-              <span class="graph-hint">Observe ΔS constante a cada segundo!</span>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>t (s)</th>
-                    <th>S<sub>A</sub> (m)</th>
-                    <th>ΔS<sub>A</sub> (m)</th>
-                    <th>S<sub>B</sub> (m)</th>
-                    <th>ΔS<sub>B</sub> (m)</th>
-                  </tr>
-                </thead>
-                <tbody id="lab-data-tbody">
-                  <tr><td colspan="5" class="empty-row">Clique em "Aplicar Impulso" para iniciar a coleta de dados...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+      <div class="card-footer">
+        <button id="btn-inst-ok" class="btn-primary">Entendi! Continuar Explorando 👽</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Caderno de Física -->
-  <div id="notebook-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card glass-panel notebook-card">
-      <div class="modal-header">
-        <div>
-          <span class="level-tag tag-notebook">CADERNO DE FÍSICA</span>
-          <h2>Resumo Completo do MRU & Histórico</h2>
-        </div>
-        <button id="btn-close-notebook" class="modal-close" aria-label="Fechar caderno">✕</button>
-      </div>
-
-      <div class="notebook-tabs">
-        <button class="nb-tab active" data-tab="formulas">📐 Fórmulas & Leis</button>
-        <button class="nb-tab" data-tab="concepts">🛸 Placas Descobertas</button>
-        <button class="nb-tab" data-tab="graphs">📈 Gráficos S × t</button>
-        <button class="nb-tab" data-tab="challenges">🏆 Desafios Resolvidos</button>
-      </div>
-
-      <div class="notebook-content">
-        <!-- Aba 1: Fórmulas & Características -->
-        <div class="nb-pane active" id="nb-pane-formulas">
-          <div class="nb-grid-2">
-            <div class="nb-formula-card">
-              <h3>Velocidade Média no MRU</h3>
-              <div class="big-eq">V<sub>m</sub> = ΔS / Δt</div>
-              <ul>
-                <li><strong>V<sub>m</sub></strong>: velocidade média (m/s) — no MRU é igual à velocidade constante <em>v</em>.</li>
-                <li><strong>ΔS = S − S₀</strong>: deslocamento escalar (m).</li>
-                <li><strong>Δt = t − t₀</strong>: intervalo de tempo (s).</li>
-              </ul>
-            </div>
-            <div class="nb-formula-card">
-              <h3>Função Horária da Posição</h3>
-              <div class="big-eq">S = S₀ + v · t</div>
-              <ul>
-                <li><strong>S</strong>: posição final do móvel (m).</li>
-                <li><strong>S₀</strong>: posição inicial no instante t = 0 (m).</li>
-                <li><strong>v</strong>: velocidade constante (m/s).</li>
-                <li><strong>t</strong>: intervalo de tempo (s).</li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="nb-characteristics">
-            <h3>Características Fundamentais do MRU</h3>
-            <div class="char-grid">
-              <div class="char-item">
-                <span>➡️</span>
-                <strong>Trajetória Retilínea</strong>
-                <p>O móvel desloca-se sempre em linha reta, sem mudar de direção.</p>
-              </div>
-              <div class="char-item">
-                <span>⚡</span>
-                <strong>Velocidade Constante</strong>
-                <p>Módulo, direção e sentido permanecem inalterados. Percorre distâncias iguais em tempos iguais.</p>
-              </div>
-              <div class="char-item">
-                <span>0️⃣</span>
-                <strong>Aceleração Nula (a = 0)</strong>
-                <p>Como a velocidade não varia (Δv = 0), a aceleração é sempre 0 m/s².</p>
-              </div>
-              <div class="char-item">
-                <span>🌌</span>
-                <strong>Princípio da Inércia</strong>
-                <p>Sem atrito e sem força resultante externa, o objeto mantém seu MRU indefinidamente.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Aba 2: Placas Descobertas -->
-        <div class="nb-pane" id="nb-pane-concepts">
-          <div id="nb-concepts-list" class="nb-list"></div>
-        </div>
-
-        <!-- Aba 3: Gráficos -->
-        <div class="nb-pane" id="nb-pane-graphs">
-          <div class="nb-graph-guide">
-            <canvas id="nb-graph-demo" width="600" height="230"></canvas>
-            <div class="nb-grid-2">
-              <div class="nb-mini-card">
-                <strong class="accent-cyan">📈 Movimento Progressivo (v &gt; 0)</strong>
-                <p>Reta crescente: a posição S aumenta ao longo do tempo t. O móvel segue a favor da orientação da trajetória.</p>
-              </div>
-              <div class="nb-mini-card">
-                <strong class="accent-magenta">📉 Movimento Retrógrado (v &lt; 0)</strong>
-                <p>Reta decrescente: a posição S diminui ao longo do tempo t. O móvel desloca-se no sentido contrário à trajetória.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Aba 4: Desafios Resolvidos -->
-        <div class="nb-pane" id="nb-pane-challenges">
-          <div id="nb-challenges-list" class="nb-list"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal de Ajuda & Controles -->
-  <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card glass-panel help-card">
-      <div class="modal-header">
-        <h2>🎮 Controles e Guia da Expedição</h2>
-        <button id="btn-close-help" class="modal-close" aria-label="Fechar ajuda">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="help-grid">
-          <div class="help-box">
-            <h4>⌨️ Teclado (Computador)</h4>
-            <ul>
-              <li><strong>W / A / S / D</strong> ou <strong>Setas</strong>: Aplicar impulso inicial na direção escolhida.</li>
-              <li><strong>Q / E</strong>: Impulso vertical (subir / descer em gravidade zero).</li>
-              <li><strong>Espaço</strong> ou <strong>X</strong>: Aplicar <em>Força Externa de Parada</em> (interrompe o MRU).</li>
-              <li><strong>Teclas 1 a 5</strong>: Selecionar velocidade inicial (2, 4, 6, 8 ou 10 m/s).</li>
-              <li><strong>R</strong>: Zerar cronômetro e deslocamento de referência.</li>
-            </ul>
-          </div>
-          <div class="help-box">
-            <h4>🖱️ Câmera 360° & Toque</h4>
-            <ul>
-              <li><strong>Arrastar Mouse / Dedo</strong>: Girar a câmera 360° livremente ao redor do extraterrestre sem alterar sua trajetória física!</li>
-              <li><strong>Scroll do Mouse</strong>: Aproximar ou afastar a câmera.</li>
-              <li><strong>Botões Virtuais</strong>: Controle total em celulares e tablets.</li>
-              <li><strong>Interação Automática</strong>: Basta se aproximar das placas, sensores e portais!</li>
-            </ul>
-          </div>
-        </div>
-        <div class="physics-reminder">
-          <strong>⚠️ Regra Física Importante:</strong> Neste planeta não há atrito nem gravidade. Após iniciar o movimento, o extraterrestre <strong>não freia nem para sozinho</strong>! Para parar ou mudar de direção, é preciso aplicar uma <strong>Força Externa</strong>.
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal de Envio Silencioso (Google Forms /formResponse) -->
+  <!-- ================= MODAL DE ENVIO SILENCIOSO (/formResponse) ================= -->
   <div id="submit-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sub-title">
-    <div class="modal-card glass-panel submit-card">
+    <div class="modal-card glass-panel submit-modal">
       <div class="modal-header">
         <div>
-          <span class="level-tag tag-submit">📤 REGISTRO DE ATIVIDADE</span>
-          <h2 id="sub-title">Enviar e Registrar Pontuação</h2>
+          <span class="pill-badge badge-amber">📤 Registro de Atividade</span>
+          <h2 id="sub-title">Registrar Pontuação</h2>
         </div>
-        <button id="btn-close-submit" class="modal-close" aria-label="Fechar janela de envio">✕</button>
+        <button id="btn-close-submit" class="btn-close" aria-label="Fechar janela de envio">✕</button>
       </div>
 
-      <div class="modal-body">
-        <p class="submit-intro">
-          Parabéns por concluir todos os <strong>12 desafios</strong>! Confira seus dados abaixo e clique em <strong>Enviar e Registrar</strong> — sua pontuação será salva silenciosamente na planilha do professor, sem abrir nenhum formulário externo.
+      <p id="sub-intro-text" class="card-text">
+        Parabéns por concluir todos os <strong>9 desafios de MRU</strong>! Confira seus dados abaixo e clique em <strong>Enviar e Registrar</strong> para salvar sua pontuação silenciosamente na planilha do professor.
+      </p>
+
+      <div class="submit-identity-row">
+        <label class="student-field">
+          <span>Aluno(a)</span>
+          <input type="text" id="sub-edit-name" maxlength="80" />
+        </label>
+        <label class="student-field">
+          <span>Turma</span>
+          <input type="text" id="sub-edit-class" maxlength="32" />
+        </label>
+      </div>
+
+      <div class="track-res-grid">
+        <div class="res-box accent">
+          <span>Pontuação</span>
+          <strong id="sub-score">0</strong>
+        </div>
+        <div class="res-box">
+          <span>Desafios Concluídos</span>
+          <strong id="sub-challenges">9 / 9</strong>
+        </div>
+        <div class="res-box">
+          <span>Placas e Pistas</span>
+          <strong id="sub-explore">0/5 • 0 pistas</strong>
+        </div>
+        <div class="res-box accent-alt">
+          <span>Duração da Atividade</span>
+          <strong id="sub-duration">0min 00s</strong>
+          <small id="sub-duration-window" class="res-sub"></small>
+        </div>
+      </div>
+
+      <div class="verify-code-box">
+        <span class="verify-label">🔐 Código Verificador</span>
+        <strong id="sub-verify-code" class="verify-code">MRU-0000-0000</strong>
+        <span class="verify-sub">Código único vinculado ao seu nome, turma, pontuação e desafios concluídos.</span>
+      </div>
+
+      <div id="sub-success-box" class="feedback-box solution-box hidden" aria-live="polite">
+        <div class="fb-title">✅ Dados registrados com sucesso!</div>
+        <p style="font-size: 0.9rem; line-height: 1.45; color: #d1fae5;">
+          Sua pontuação, seu tempo de duração e seu código verificador foram enviados silenciosamente e salvos na planilha do professor. Atividade concluída!
         </p>
-
-        <div class="student-fields-grid" style="margin-bottom: 14px;">
-          <label class="student-field">
-            <span>👤 Aluno(a)</span>
-            <input type="text" id="sub-edit-name" maxlength="80" />
-          </label>
-          <label class="student-field">
-            <span>🏫 Turma</span>
-            <input type="text" id="sub-edit-class" maxlength="32" />
-          </label>
-        </div>
-
-        <div class="submit-stats-grid">
-          <div class="sub-stat-box highlight-emerald">
-            <span>Pontuação Final</span>
-            <strong id="sub-score">0 pts</strong>
-          </div>
-          <div class="sub-stat-box">
-            <span>Desafios Concluídos</span>
-            <strong id="sub-challenges">12/12</strong>
-          </div>
-          <div class="sub-stat-box">
-            <span>Placas e Laboratório</span>
-            <strong id="sub-explore">0/8 • 0 exp.</strong>
-          </div>
-          <div class="sub-stat-box highlight-cyan">
-            <span>Duração da Atividade</span>
-            <strong id="sub-duration">0min 00s</strong>
-            <small id="sub-duration-window"></small>
-          </div>
-        </div>
-
-        <div class="verify-code-box">
-          <span class="verify-label">🔐 Código Verificador Antifraude</span>
-          <strong id="sub-verify-code" class="verify-code">MRU-0000-0000</strong>
-          <span class="verify-sub">Código único vinculado ao seu nome, turma, pontuação e desafios concluídos.</span>
-        </div>
-
-        <div id="sub-success-box" class="ch-feedback is-correct hidden" aria-live="polite">
-          <div class="fb-header">✅ Dados registrados com sucesso!</div>
-          <p>Sua pontuação, duração da expedição e código verificador foram enviados silenciosamente para a planilha do professor. Atividade concluída!</p>
-        </div>
-
-        <div id="sub-error-box" class="ch-feedback is-error hidden" aria-live="polite">
-          <div class="fb-header">⚠️ Não foi possível enviar agora</div>
-          <p id="sub-error-text"></p>
-        </div>
-
-        <div id="sub-unconfigured-note" class="ch-feedback is-wrong hidden">
-          <div class="fb-header">⚠️ Google Forms ainda não configurado</div>
-          <p>O professor precisa configurar o link do Google Forms em <code>js/forms.js</code> (use a página <code>configurar-professor.html</code> para extrair os IDs automaticamente).</p>
-        </div>
       </div>
 
-      <div class="modal-footer">
+      <div id="sub-error-box" class="feedback-box error-box hidden" aria-live="polite">
+        <div class="fb-title">⚠️ Não foi possível registrar agora</div>
+        <p id="sub-error-text" style="font-size: 0.86rem; line-height: 1.4;"></p>
+      </div>
+
+      <div id="sub-unconfigured-note" class="feedback-box hint-box hidden">
+        <div class="fb-title">⚠️ Formulário do professor ainda não configurado</div>
+        <p style="font-size: 0.85rem; line-height: 1.4;">
+          O professor precisa configurar a URL em <code>src/config/forms.js</code> (veja <code>configurar-professor.html</code>).
+        </p>
+      </div>
+
+      <div class="card-footer">
         <button id="btn-copy-summary" class="btn-secondary">📋 Copiar Comprovante</button>
         <button id="btn-launch-forms" class="btn-primary">📤 Enviar e Registrar</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal de Vitória (Todos os 12 Desafios Concluídos) -->
-  <div id="victory-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vic-title">
-    <div class="modal-card glass-panel victory-card">
-      <div class="modal-header">
-        <div>
-          <span class="level-tag tag-submit">🏆 EXPEDIÇÃO ESPACIAL CONCLUÍDA!</span>
-          <h2 id="vic-title">Parabéns, Explorador(a) do MRU!</h2>
+  <!-- ================= TELA DE CONCLUSÃO (9/9 DESAFIOS) ================= -->
+  <div id="victory-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-panel welcome-modal">
+      <div class="welcome-badge badge-gold">🏆 Parabéns, Mestre do MRU!</div>
+      <h1>Planeta Explorado!</h1>
+      <p class="welcome-desc">
+        Você e o extraterrestre completaram todos os <strong>9 desafios de Movimento Retilíneo Uniforme (MRU)</strong> no planeta marciano!
+      </p>
+      <div class="track-res-grid victory-grid">
+        <div class="res-box accent">
+          <span>Pontuação Final</span>
+          <strong id="vic-score">0</strong>
         </div>
-        <button id="btn-close-victory" class="modal-close" aria-label="Fechar tela de vitória">✕</button>
-      </div>
-
-      <div class="modal-body" style="text-align: center;">
-        <p class="submit-intro">
-          Você completou todos os <strong>12 desafios</strong> dos 3 níveis (incluindo as Missões Especiais) no Planeta MRU-Zero! Agora você já pode registrar sua pontuação diretamente na planilha do professor.
-        </p>
-
-        <div class="submit-stats-grid">
-          <div class="sub-stat-box highlight-emerald">
-            <span>Pontuação Final</span>
-            <strong id="vic-score">0 pts</strong>
-          </div>
-          <div class="sub-stat-box highlight-cyan">
-            <span>Duração Total</span>
-            <strong id="vic-duration">0min 00s</strong>
-            <small id="vic-duration-window"></small>
-          </div>
-          <div class="sub-stat-box">
-            <span>Desafios / Acertos</span>
-            <strong id="vic-correct">12 / 12</strong>
-          </div>
-          <div class="sub-stat-box">
-            <span>Placas / Lab</span>
-            <strong id="vic-explore">0/8 • 0 exp.</strong>
-          </div>
+        <div class="res-box accent-alt">
+          <span>Duração Total</span>
+          <strong id="vic-duration">0min 00s</strong>
+          <small id="vic-duration-window" class="res-sub"></small>
+        </div>
+        <div class="res-box">
+          <span>Desafios / Acertos</span>
+          <strong id="vic-correct">9 / 9</strong>
+        </div>
+        <div class="res-box">
+          <span>Placas / Pistas</span>
+          <strong id="vic-signs">5/5 • 0 pistas</strong>
         </div>
       </div>
-
-      <div class="modal-footer" style="justify-content: center;">
+      <div class="card-footer center">
         <button id="btn-victory-submit" class="btn-primary">📤 Enviar e Registrar Pontuação</button>
-        <button id="btn-victory-notebook" class="btn-secondary">📓 Abrir Caderno</button>
-        <button id="btn-victory-explore" class="btn-secondary">🛸 Continuar Explorando</button>
+        <button id="btn-victory-notebook" class="btn-secondary">📖 Abrir Caderno</button>
+        <button id="btn-victory-explore" class="btn-secondary">Continuar Explorando 👽</button>
       </div>
     </div>
   </div>
 
-  <!-- Carregamento robusto do Three.js: usa cópia local em HTTP/HTTPS (GitHub Pages sem depender de CDN) e fallback CDN para abertura direta (file://) -->
-  <script>
-    (function () {
-      function notifyReady() {
-        window.__THREE_READY__ = true;
-        window.dispatchEvent(new Event('mru-three-ready'));
-      }
-      function loadFallbackCDN() {
-        var s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';
-        s.onload = notifyReady;
-        s.onerror = function () {
-          var s2 = document.createElement('script');
-          s2.src = 'https://unpkg.com/three@0.128.0/build/three.min.js';
-          s2.onload = notifyReady;
-          s2.onerror = notifyReady;
-          document.head.appendChild(s2);
-        };
-        document.head.appendChild(s);
-      }
-
-      if (location.protocol === 'http:' || location.protocol === 'https:') {
-        import('./vendor/three.module.min.js')
-          .then(function (mod) {
-            window.THREE = Object.assign({}, mod);
-            notifyReady();
-          })
-          .catch(loadFallbackCDN);
-      } else {
-        loadFallbackCDN();
-      }
-    })();
-  </script>
-
-  <!-- Módulos do Jogo -->
-  <script src="js/sound.js"></script>
-  <script src="js/forms.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/alien.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/lab.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/game.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
