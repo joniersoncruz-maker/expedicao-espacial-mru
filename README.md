@@ -8,6 +8,7 @@ Jogo 3D educativo de Física para navegador (computadores, celulares e tablets),
 
 - **Exploração livre em Marte 3D:** caminhe (`WASD`/Setas), corra (`Shift`), pule (`Espaço`) e gire a câmera 360° (mouse ou toque), com mini-mapa planetário e controles virtuais para celulares/tablets.
 - **5 Placas Informativas:** abrem automaticamente ao entrar nos anéis azuis no chão.
+- **3 Estações Práticas de Esteira Horizontal (MRU):** distribuídas pelo planeta (100 m em 10 s, 60 m em 5 s e 120 m em 15 s, com marcações a cada 10 m a partir de 0 m). O estudante posiciona o bloco retangular em $S_0$ e escolhe a velocidade (**Lenta 2 m/s**, **Média 4 m/s** ou **Rápida 8 m/s**) para chegar exatamente ao final da esteira — ganha integralmente os pontos se acertar, ou perde pontos se parar antes ou ultrapassar e cair da esteira. Todos os testes ficam registrados no Caderno de Física.
 - **9 Placas de Desafio (Nível Único):** espalhadas pelo planeta marciano; cada uma exige visualizar a **Resolução Comentada** antes de prosseguir e fica dourada (`✓ Concluído`) após resolvida.
 - **Caderno de Física + Simulador S × t:** fórmulas, características do MRU, simulador interativo de $S = S_0 + v \cdot t$ com gráfico ao vivo e diário de exploração.
 - **Cronômetro Real de Atividade:** inicia automaticamente após o aluno informar **Nome completo e Turma** e congela no instante exato em que conclui os **9/9 desafios**.

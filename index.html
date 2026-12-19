@@ -90,35 +90,6 @@
     </div>
   </header>
 
-  <!-- ================= BANNER DE CRONÔMETRO (PISTA RETILÍNEA) ================= -->
-  <section id="track-banner" class="glass-panel hidden" aria-live="polite">
-    <div class="track-banner-top">
-      <div class="track-title-wrap">
-        <span class="track-live-dot"></span>
-        <strong id="track-name">Pista Retilínea Alfa</strong>
-      </div>
-      <button id="btn-cancel-track" class="btn-mini" title="Cancelar medição">✕</button>
-    </div>
-    <div class="track-metrics">
-      <div class="track-metric">
-        <span class="metric-label">Distância (ΔS)</span>
-        <span class="metric-value" id="track-distance">30 m</span>
-      </div>
-      <div class="track-metric highlight">
-        <span class="metric-label">Tempo (Δt)</span>
-        <span class="metric-value" id="track-time">0,00 s</span>
-      </div>
-      <div class="track-metric">
-        <span class="metric-label">Fórmula</span>
-        <span class="metric-value formula-mini">Vm = ΔS / Δt</span>
-      </div>
-    </div>
-    <div class="track-progress-bar">
-      <div id="track-progress-fill" class="track-progress-fill" style="width: 0%"></div>
-    </div>
-    <p class="track-hint">Siga em linha reta até o arco <strong>CHEGADA</strong> para registrar sua velocidade média!</p>
-  </section>
-
   <!-- ================= TOAST / FEEDBACK RÁPIDO ================= -->
   <div id="toast-container" aria-live="polite"></div>
 
@@ -136,7 +107,7 @@
     <canvas id="minimap-canvas" width="164" height="164"></canvas>
     <div class="minimap-legend">
       <span><i class="dot dot-sign"></i>Placas</span>
-      <span><i class="dot dot-track"></i>Pistas</span>
+      <span><i class="dot dot-track"></i>Esteiras</span>
       <span><i class="dot dot-ch"></i>Desafios</span>
     </div>
   </aside>
@@ -178,37 +149,76 @@
     </div>
   </section>
 
-  <!-- ================= CARD RESULTADO DA PISTA CRONOMETRADA ================= -->
-  <section id="track-result-card" class="info-card glass-panel hidden" role="dialog" aria-labelledby="track-res-title">
-    <div class="info-card-header">
-      <span class="pill-badge badge-amber">⏱️ Medição Concluída!</span>
-      <button id="btn-close-track-res" class="btn-close" aria-label="Fechar resultado">✕</button>
+  <!-- ================= MODAL ESTAÇÃO PRÁTICA: ESTEIRA HORIZONTAL (MRU) ================= -->
+  <div id="conveyor-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="conv-title">
+    <div class="modal-card glass-panel conveyor-modal">
+      <div class="modal-header">
+        <div>
+          <span id="conv-badge" class="pill-badge badge-amber">⚙️ Estação Prática • Esteira Horizontal</span>
+          <h2 id="conv-title">Estação Esteira Alfa</h2>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="conv-points-badge" class="points-chip">+100 pts / −20 pts</span>
+          <button id="btn-close-conveyor" class="btn-close" aria-label="Fechar estação">✕</button>
+        </div>
+      </div>
+
+      <!-- Etapa 1: Apresentação da Esteira -->
+      <p id="conv-desc" class="ch-story"></p>
+
+      <div class="data-chips" id="conv-info-chips">
+        <div class="data-chip">Comprimento da esteira: <strong id="conv-length-val">100 m</strong></div>
+        <div class="data-chip">Marcações: <strong>a cada 10 m (a partir de 0 m)</strong></div>
+        <div class="data-chip">Tempo de funcionamento (t): <strong id="conv-duration-val">10 s</strong></div>
+        <div class="data-chip">Equação MRU: <strong>S = S₀ + v · t</strong></div>
+      </div>
+
+      <!-- Telemetria ao vivo + Animação da Esteira Horizontal -->
+      <div class="conveyor-stage">
+        <div class="conveyor-live-bar">
+          <span>📍 Posição do Bloco: <strong id="conv-live-pos">0,0 m</strong></span>
+          <span>⏱️ Tempo: <strong id="conv-live-time">0,0 s / 10,0 s</strong></span>
+          <span>⚡ Velocidade: <strong id="conv-live-vel">4 m/s</strong></span>
+        </div>
+        <canvas id="conveyor-canvas" width="640" height="195"></canvas>
+      </div>
+
+      <!-- Etapa 2: Posicionamento do Bloco (S0) -->
+      <div class="conveyor-step-box">
+        <div class="conveyor-step-title">
+          <strong>Etapa 2 – Posicionamento do Bloco (S₀):</strong>
+          <span>Clique em uma marcação (ou diretamente na esteira)</span>
+        </div>
+        <div id="conv-pos-buttons" class="conv-pos-grid"></div>
+      </div>
+
+      <!-- Etapa 3: Escolha da Velocidade -->
+      <div class="conveyor-step-box">
+        <div class="conveyor-step-title">
+          <strong>Etapa 3 – Escolha da Velocidade Constante (v):</strong>
+          <span>Lenta (2 m/s), Média (4 m/s) ou Rápida (8 m/s)</span>
+        </div>
+        <div id="conv-speed-buttons" class="conv-speed-grid"></div>
+      </div>
+
+      <!-- Feedback / Resultado -->
+      <div id="conv-result-box" class="feedback-box hidden" aria-live="polite">
+        <div class="fb-title" id="conv-result-title"></div>
+        <div id="conv-result-formula" class="formula-box small"></div>
+        <p id="conv-result-text" style="font-size:0.9rem;line-height:1.45;"></p>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-left">
+          <button id="btn-conv-reset" class="btn-secondary">🔄 Reposicionar Bloco</button>
+        </div>
+        <div class="footer-right">
+          <button id="btn-conv-run" class="btn-primary">▶ Ligar Esteira!</button>
+          <button id="btn-conv-close" class="btn-secondary">Continuar Exploração →</button>
+        </div>
+      </div>
     </div>
-    <h2 id="track-res-title">Pista Retilínea Alfa</h2>
-    <div class="track-res-grid">
-      <div class="res-box">
-        <span>Distância (ΔS)</span>
-        <strong id="res-ds">30 m</strong>
-      </div>
-      <div class="res-box">
-        <span>Tempo (Δt)</span>
-        <strong id="res-dt">5,00 s</strong>
-      </div>
-      <div class="res-box accent">
-        <span>Velocidade Média</span>
-        <strong id="res-vm-ms">6,00 m/s</strong>
-      </div>
-      <div class="res-box accent-alt">
-        <span>Em km/h (× 3,6)</span>
-        <strong id="res-vm-kmh">21,6 km/h</strong>
-      </div>
-    </div>
-    <div id="res-calc-detail" class="formula-box small">Vm = 30 m / 5,00 s = 6,00 m/s</div>
-    <p id="res-benchmark" class="card-text"></p>
-    <div class="card-footer">
-      <button id="btn-track-res-ok" class="btn-primary">Continuar Exploração 👽</button>
-    </div>
-  </section>
+  </div>
 
   <!-- ================= MODAL DE DESAFIO EDUCATIVO (9 PLACAS) ================= -->
   <div id="challenge-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ch-title">
@@ -338,9 +348,9 @@
           <p class="empty-note">Aproxime-se das placas educativas espalhadas pelas trilhas marcianas.</p>
         </div>
 
-        <h3>⏱️ Suas Medições nas Pistas Retilíneas</h3>
+        <h3>⚙️ Estações Práticas de Esteira Horizontal (MRU)</h3>
         <div id="nb-tracks-log" class="log-list">
-          <p class="empty-note">Passe pelos arcos de PARTIDA e CHEGADA nas pistas retilíneas de Marte!</p>
+          <p class="empty-note">Aproxime-se das 3 estações de esteira no planeta para posicionar o bloco, escolher a velocidade e registrar seus testes!</p>
         </div>
       </div>
     </div>
@@ -431,7 +441,13 @@
           </p>
         </li>
         <li>
-          <strong>3. Complete TODAS as 9 Placas de Desafio do Planeta</strong>
+          <strong>3. Experimente as 3 Estações de Esteira Horizontal</strong>
+          <p>
+            Encontre as <strong>3 esteiras horizontais</strong> (marcadas em laranja no Mini-Mapa). Em cada estação, escolha a <strong>posição inicial (S₀)</strong> do bloco e a <strong>velocidade</strong> (Lenta 2 m/s, Média 4 m/s ou Rápida 8 m/s) para que o bloco chegue <strong>exatamente ao final da esteira</strong> sem parar antes e sem cair! Todos os testes ficam registrados no Caderno de Física.
+          </p>
+        </li>
+        <li>
+          <strong>4. Complete TODAS as 9 Placas de Desafio do Planeta</strong>
           <p>
             Use o <strong>Mini-Mapa</strong> no canto inferior esquerdo para localizar todas as <strong>9 placas de desafio</strong>.
             Se errar, leia a <strong>Dica do Explorador</strong> e tente novamente; ao acertar, leia a <strong>Resolução Comentada</strong> e clique em <strong>Continuar Exploração</strong>.
@@ -439,7 +455,7 @@
           </p>
         </li>
         <li>
-          <strong>4. Envie e Registre sua Pontuação ao Professor</strong>
+          <strong>5. Envie e Registre sua Pontuação ao Professor</strong>
           <p>
             Ao finalizar os <strong>9 / 9 desafios</strong>, o cronômetro de duração congela automaticamente e o botão laranja <strong>📤 Enviar</strong> aparece no topo da tela e na tela de parabéns.
             Clique em <strong>📤 Enviar e Registrar</strong> — seus dados serão salvos silenciosamente na planilha do professor!
@@ -489,8 +505,8 @@
           <strong id="sub-challenges">9 / 9</strong>
         </div>
         <div class="res-box">
-          <span>Placas e Pistas</span>
-          <strong id="sub-explore">0/5 • 0 pistas</strong>
+          <span>Placas e Esteiras</span>
+          <strong id="sub-explore">0/5 • 0/3 esteiras</strong>
         </div>
         <div class="res-box accent-alt">
           <span>Duração da Atividade</span>
@@ -554,8 +570,8 @@
           <strong id="vic-correct">9 / 9</strong>
         </div>
         <div class="res-box">
-          <span>Placas / Pistas</span>
-          <strong id="vic-signs">5/5 • 0 pistas</strong>
+          <span>Placas / Esteiras</span>
+          <strong id="vic-signs">5/5 • 0/3 esteiras</strong>
         </div>
       </div>
       <div class="card-footer center">
